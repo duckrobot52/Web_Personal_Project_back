@@ -1,0 +1,33 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env 에 설정하세요}
+      MYSQL_DATABASE: shop
+      MYSQL_USER: ${DB_USERNAME:?.env 에 설정하세요}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env 에 설정하세요}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # 컨테이너 안에서는 호스트명 mysql 로 접속
+      DB_URL: jdbc:mysql://mysql:3306/shop?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+      DB_USERNAME: ${DB_USERNAME:?.env 에 설정하세요}
+      DB_PASSWORD: ${DB_PASSWORD:?.env 에 설정하세요}
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql-data:
