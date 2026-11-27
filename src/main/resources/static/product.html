@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>상품 상세 | 동네 진열대</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; margin-top: 16px; }
+    @media (max-width: 820px) { .detail { grid-template-columns: 1fr; gap: 24px; } }
+    .detail .thumb .mark { font-size: clamp(80px, 16vw, 160px); }
+    .detail .thumb .cat-name { font-size: 15px; left: 20px; bottom: 16px; }
+    .info h1 { font-size: 26px; line-height: 1.35; margin: 0 0 16px; font-weight: 700; }
+    .info .price { font-size: 32px; font-weight: 700; margin: 0 0 20px; font-variant-numeric: tabular-nums; }
+    .info .price small { font-size: 18px; font-weight: 500; margin-left: 2px; }
+    .specs { margin: 0 0 24px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 88px 1fr; gap: 10px 12px; font-size: 14px; }
+    .specs dt { color: var(--muted); }
+    .specs dd { margin: 0; }
+    .stock-ok { color: var(--ok); font-weight: 500; }
+    .stock-low { color: var(--sale); font-weight: 700; }
+    .buy-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .sum { font-size: 15px; }
+    .sum strong { font-size: 22px; margin-left: 6px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .desc { margin-top: 56px; }
+    .desc h2 { font-size: 20px; margin: 0 0 12px; }
+    .desc p { max-width: 42em; margin: 0; color: #33475C; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <p class="crumbs" id="crumbs"><a href="/">홈</a></p>
+    <div id="view"><div class="notice">상품 정보를 불러오는 중입니다.</div></div>
+    <section class="section" id="relatedBlock" hidden>
+      <div class="section-head"><h2>같은 카테고리 상품</h2><a id="relatedMore" href="/shop.html">더 보기</a></div>
+      <ul class="grid" id="related"></ul>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    const id = params.get("id");
+    let qty = 1, goods;
+
+    (async () => {
+      const view = document.getElementById("view");
+      try {
+        if (!id) throw new Error("상품 번호가 없습니다.");
+        goods = await api("/api/goods/" + encodeURIComponent(id));
+      } catch (e) {
+        view.innerHTML = '<div class="notice"><strong>상품을 찾을 수 없습니다.</strong>' + esc(e.message) +
+          '<br><a class="btn" href="/shop.html">다른 상품 보기</a></div>';
+        return;
+      }
+      const g = goods, out = g.stock === 0;
+      document.title = g.goodsName + " | 동네 진열대";
+      if (g.category) document.getElementById("crumbs").innerHTML +=
+        ' › <a href="/shop.html?category=' + encodeURIComponent(g.category) + '">' + esc(g.category) + '</a>';
+
+      view.innerHTML =
+        '<div class="detail">' + thumb(g) +
+        '<div class="info">' +
+          '<h1>' + esc(g.goodsName) + '</h1>' +
+          '<p class="price">' + won(g.goodsPrice) + '<small>원</small></p>' +
+          '<dl class="specs">' +
+            '<dt>배송</dt><dd>무료배송</dd>' +
+            '<dt>재고</dt><dd class="' + (out || g.stock <= 5 ? "stock-low" : "stock-ok") + '">' +
+              (out ? "품절되었습니다" : g.stock <= 5 ? g.stock + "개 남았습니다" : "구매 가능") + '</dd>' +
+            '<dt>상품번호</dt><dd>' + esc(g.goodsId) + '</dd>' +
+          '</dl>' +
+          (out ? '<button class="btn lg block" disabled>품절</button>' :
+          '<div class="buy-row">' +
+            '<div class="qty" role="group" aria-label="수량">' +
+              '<button type="button" id="minus" aria-label="수량 줄이기">−</button>' +
+              '<input id="qtyInput" type="number" min="1" max="' + g.stock + '" value="1" aria-label="수량">' +
+              '<button type="button" id="plus" aria-label="수량 늘리기">+</button>' +
+            '</div>' +
+            '<p class="sum">합계<strong id="sum">' + won(g.goodsPrice) + '원</strong></p>' +
+          '</div>' +
+          '<div class="actions">' +
+            '<button class="btn lg" type="button" id="addCart">장바구니 담기</button>' +
+            '<button class="btn primary lg" type="button" id="buyNow">바로 구매</button>' +
+          '</div>') +
+        '</div></div>' +
+        (g.description ? '<section class="desc"><h2>상품 설명</h2><p>' + esc(g.description) + '</p></section>' : "");
+
+      if (!out) {
+        const input = document.getElementById("qtyInput");
+        const setQty = n => {
+          qty = Math.max(1, Math.min(g.stock, n || 1));
+          input.value = qty;
+          document.getElementById("minus").disabled = qty <= 1;
+          document.getElementById("plus").disabled = qty >= g.stock;
+          document.getElementById("sum").textContent = won(g.goodsPrice * qty) + "원";
+        };
+        setQty(1);
+        document.getElementById("minus").onclick = () => setQty(qty - 1);
+        document.getElementById("plus").onclick = () => setQty(qty + 1);
+        input.onchange = () => setQty(parseInt(input.value, 10));
+        const addToCart = () => {
+          const inCart = cart.items[g.goodsId] || 0;
+          if (inCart + qty > g.stock) { toast("장바구니에 이미 " + inCart + "개가 있어 더 담을 수 없습니다. 남은 재고는 " + g.stock + "개입니다.", { err: true }); return false; }
+          cart.add(g.goodsId, qty);
+          return true;
+        };
+        document.getElementById("addCart").onclick = () => { if (addToCart()) toast("장바구니에 담았습니다.", { link: { href: "/cart.html", text: "장바구니 보기" } }); };
+        document.getElementById("buyNow").onclick = () => { if (addToCart()) location.href = "/cart.html"; };
+      }
+
+      if (g.category) {
+        const data = await api("/api/goods?size=6&category=" + encodeURIComponent(g.category)).catch(() => null);
+        const others = data ? data.content.filter(x => x.goodsId !== g.goodsId).slice(0, 5) : [];
+        if (others.length) {
+          document.getElementById("related").innerHTML = others.map(productCard).join("");
+          document.getElementById("relatedMore").href = "/shop.html?category=" + encodeURIComponent(g.category);
+          document.getElementById("relatedBlock").hidden = false;
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

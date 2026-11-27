@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/goods")
 @RequiredArgsConstructor
@@ -20,12 +22,18 @@ public class GoodsController {
 
     private final GoodsService goodsService;
 
-    /** 목록 + 검색(keyword) + 페이징(page, size, sort) */
+    /** 목록 + 검색(keyword) + 카테고리(category) + 페이징(page, size, sort) */
     @GetMapping
     public PageResponse<GoodsResponse> list(
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String category,
             @PageableDefault(size = 10, sort = "goodsId") Pageable pageable) {
-        return goodsService.search(keyword, pageable);
+        return goodsService.search(keyword, category, pageable);
+    }
+
+    @GetMapping("/categories")
+    public List<String> categories() {
+        return goodsService.categories();
     }
 
     @GetMapping("/{goodsId}")

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>장바구니 | 동네 진열대</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .cart-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+    @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } }
+    .lines { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+    .line { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--line); align-items: center; }
+    .line .thumb .mark { font-size: 32px; }
+    .line .thumb .cat-name { display: none; }
+    .line .name { font-weight: 500; display: block; margin-bottom: 4px; }
+    .line .name:hover { text-decoration: underline; }
+    .line .unit { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+    .line .warn { color: var(--sale); font-size: 13px; font-weight: 500; margin: 6px 0 0; }
+    .line .right { text-align: right; display: grid; gap: 8px; justify-items: end; }
+    .line .amount { font-weight: 700; font-size: 17px; }
+    .line .remove { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; text-decoration: underline; padding: 0; }
+    .summary { border: 1px solid var(--line); border-radius: 8px; padding: 24px; position: sticky; top: 140px; }
+    .summary h2 { font-size: 18px; margin: 0 0 16px; }
+    .summary dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0 0 16px; font-size: 14px; }
+    .summary dd { margin: 0; text-align: right; }
+    .summary .total { padding-top: 12px; border-top: 1px solid var(--line); font-size: 16px; font-weight: 700; }
+    .summary .total.amt { font-size: 22px; }
+    .summary .login-hint { font-size: 13px; color: var(--muted); margin: 10px 0 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">장바구니</h1>
+    <div id="view"><div class="notice">장바구니를 불러오는 중입니다.</div></div>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    let goodsMap = {};
+
+    async function load() {
+      const ids = Object.keys(cart.items);
+      if (!ids.length) return renderEmpty();
+      const results = await Promise.all(ids.map(id => api("/api/goods/" + encodeURIComponent(id)).catch(() => null)));
+      goodsMap = {};
+      results.forEach((g, i) => g ? goodsMap[g.goodsId] = g : cart.remove(ids[i])); // 사라진 상품은 빼기
+      render();
+    }
+
+    function renderEmpty() {
+      document.getElementById("view").innerHTML = '<div class="notice"><strong>장바구니가 비어 있습니다.</strong>마음에 드는 상품을 담아 보세요.<br><a class="btn primary" href="/shop.html">상품 둘러보기</a></div>';
+    }
+
+    function render() {
+      const items = cart.items;
+      const ids = Object.keys(items).filter(id => goodsMap[id]);
+      if (!ids.length) return renderEmpty();
+      let total = 0, problem = false;
+      const lines = ids.map(id => {
+        const g = goodsMap[id], q = items[id];
+        const over = q > g.stock;
+        if (over) problem = true; else total += g.goodsPrice * q;
+        return '<li class="line">' +
+          '<a href="/product.html?id=' + encodeURIComponent(id) + '" tabindex="-1">' + thumb(g) + '</a>' +
+          '<div><a class="name" href="/product.html?id=' + encodeURIComponent(id) + '">' + esc(g.goodsName) + '</a>' +
+            '<p class="unit">' + won(g.goodsPrice) + '원</p>' +
+            (g.stock === 0 ? '<p class="warn">품절된 상품입니다. 삭제한 뒤 주문하세요.</p>' :
+            '<div class="qty" role="group" aria-label="' + esc(g.goodsName) + ' 수량">' +
+              '<button type="button" data-step="-1" data-id="' + esc(id) + '"' + (q <= 1 ? " disabled" : "") + ' aria-label="수량 줄이기">−</button>' +
+              '<input type="number" min="1" max="' + g.stock + '" value="' + q + '" data-id="' + esc(id) + '" aria-label="수량">' +
+              '<button type="button" data-step="1" data-id="' + esc(id) + '"' + (q >= g.stock ? " disabled" : "") + ' aria-label="수량 늘리기">+</button>' +
+            '</div>' + (over ? '<p class="warn">남은 재고는 ' + g.stock + '개입니다. 수량을 줄여 주세요.</p>' : "")) +
+          '</div>' +
+          '<div class="right"><span class="amount">' + won(g.goodsPrice * q) + '원</span>' +
+            '<button class="remove" type="button" data-remove="' + esc(id) + '">삭제</button></div>' +
+        '</li>';
+      }).join("");
+
+      const user = auth.user;
+      document.getElementById("view").innerHTML =
+        '<div class="cart-layout">' +
+          '<ul class="lines">' + lines + '</ul>' +
+          '<aside class="summary">' +
+            '<h2>주문 정보</h2>' +
+            '<dl><dt>상품 금액</dt><dd>' + won(total) + '원</dd><dt>배송비</dt><dd>무료</dd>' +
+            '<dt class="total">결제 예정 금액</dt><dd class="total amt">' + won(total) + '원</dd></dl>' +
+            '<form id="orderForm">' +
+              '<div class="field"><label for="address">받는 주소</label>' +
+                '<input id="address" required maxlength="100" autocomplete="street-address" placeholder="도로명 주소와 상세 주소"></div>' +
+              '<button class="btn primary lg block" type="submit"' + (problem ? " disabled" : "") + '>' + won(total) + '원 주문하기</button>' +
+              (user ? "" : '<p class="login-hint">주문하려면 로그인이 필요합니다.</p>') +
+            '</form>' +
+          '</aside>' +
+        '</div>';
+      document.getElementById("orderForm").onsubmit = placeOrder;
+    }
+
+    document.getElementById("view").addEventListener("click", e => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.remove) { cart.remove(t.dataset.remove); render(); return; }
+      if (t.dataset.step) {
+        const id = t.dataset.id, g = goodsMap[id];
+        cart.set(id, Math.max(1, Math.min(g.stock, cart.items[id] + Number(t.dataset.step))));
+        render();
+      }
+    });
+    document.getElementById("view").addEventListener("change", e => {
+      const id = e.target.dataset.id;
+      if (!id || e.target.type !== "number") return;
+      cart.set(id, Math.max(1, Math.min(goodsMap[id].stock, parseInt(e.target.value, 10) || 1)));
+      render();
+    });
+
+    async function placeOrder(e) {
+      e.preventDefault();
+      if (!requireLogin()) return;
+      const btn = e.target.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        const order = await api("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            userId: auth.user.userId,
+            address: document.getElementById("address").value.trim(),
+            items: Object.entries(cart.items).map(([goodsId, qty]) => ({ goodsId, qty })),
+          }),
+        });
+        cart.clear();
+        location.href = "/orders.html?placed=" + order.orderId;
+      } catch (err) {
+        toast(err.message, { err: true });
+        btn.disabled = false;
+        load(); // 재고가 바뀌었을 수 있으니 다시 확인
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로그인 | 동네 진열대</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .auth { max-width: 400px; margin: 48px auto 0; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 28px; border-bottom: 1px solid var(--line); }
+    .tabs button { border: 0; background: none; padding: 12px; font-weight: 700; font-size: 16px; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; }
+    .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--ink); }
+    .error { color: var(--sale); font-size: 14px; margin: 0 0 14px; }
+    .demo { margin-top: 20px; font-size: 13px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="auth">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabLogin" aria-selected="true">로그인</button>
+        <button type="button" role="tab" id="tabSignup" aria-selected="false">회원가입</button>
+      </div>
+      <form id="form" novalidate>
+        <div class="field"><label for="userId">아이디</label><input id="userId" name="userId" required maxlength="30" autocomplete="username"></div>
+        <div class="field"><label for="userPwd">비밀번호</label><input id="userPwd" name="userPwd" type="password" required minlength="4" maxlength="30" autocomplete="current-password">
+          <span class="help" id="pwdHelp" hidden>4자 이상 입력하세요.</span></div>
+        <div class="field" id="nameField" hidden><label for="userName">이름</label><input id="userName" name="userName" maxlength="30" autocomplete="name"></div>
+        <p class="error" id="error" role="alert" hidden></p>
+        <button class="btn primary lg block" type="submit" id="submit">로그인</button>
+      </form>
+      <p class="demo">둘러보기용 계정: 아이디 demo / 비밀번호 demo1234</p>
+    </div>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    const next = (params.get("next") || "/").startsWith("/") ? (params.get("next") || "/") : "/";
+    if (auth.user) location.replace(next);
+    let signup = params.get("mode") === "signup";
+
+    function setMode(s) {
+      signup = s;
+      document.getElementById("tabLogin").setAttribute("aria-selected", !s);
+      document.getElementById("tabSignup").setAttribute("aria-selected", s);
+      document.getElementById("nameField").hidden = !s;
+      document.getElementById("userName").required = s;
+      document.getElementById("pwdHelp").hidden = !s;
+      document.getElementById("userPwd").autocomplete = s ? "new-password" : "current-password";
+      document.getElementById("submit").textContent = s ? "가입하기" : "로그인";
+      document.getElementById("error").hidden = true;
+      document.title = (s ? "회원가입" : "로그인") + " | 동네 진열대";
+    }
+    setMode(signup);
+    document.getElementById("tabLogin").onclick = () => setMode(false);
+    document.getElementById("tabSignup").onclick = () => setMode(true);
+
+    document.getElementById("form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const err = document.getElementById("error");
+      const f = Object.fromEntries(new FormData(e.target));
+      const missing = !f.userId.trim() ? "아이디를 입력하세요." : !f.userPwd ? "비밀번호를 입력하세요." :
+        signup && f.userPwd.length < 4 ? "비밀번호는 4자 이상이어야 합니다." : signup && !f.userName.trim() ? "이름을 입력하세요." : "";
+      if (missing) { err.textContent = missing; err.hidden = false; return; }
+      const btn = document.getElementById("submit");
+      btn.disabled = true;
+      try {
+        if (signup) await api("/api/auth/signup", { method: "POST", body: JSON.stringify({ userId: f.userId.trim(), userPwd: f.userPwd, userName: f.userName.trim() }) });
+        const user = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: f.userId.trim(), userPwd: f.userPwd }) });
+        auth.set(user);
+        location.replace(next);
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.hidden = false;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

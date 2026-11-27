@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>주문내역 | 동네 진열대</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .done { background: #E8F3EE; color: var(--ok); border-radius: 8px; padding: 16px 20px; margin-bottom: 24px; font-weight: 500; }
+    .order { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+    .order header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 14px 20px; background: var(--bg); border-radius: 8px 8px 0 0; font-size: 14px; }
+    .order header strong { font-size: 15px; }
+    .order header span { color: var(--muted); }
+    .order ul { list-style: none; margin: 0; padding: 8px 20px; }
+    .order li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .order li:last-child { border-bottom: 0; }
+    .order li a:hover { text-decoration: underline; }
+    .order footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 20px 16px; font-size: 14px; color: var(--muted); }
+    .order footer strong { color: var(--ink); font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">주문내역</h1>
+    <div id="placed" class="done" role="status" hidden></div>
+    <div id="view"><div class="notice">주문내역을 불러오는 중입니다.</div></div>
+    <nav class="pager" id="pager" aria-label="페이지"></nav>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    if (requireLogin()) {
+      const placed = params.get("placed");
+      if (placed) {
+        const el = document.getElementById("placed");
+        el.textContent = "주문을 완료했습니다. 주문번호는 " + placed + "번입니다.";
+        el.hidden = false;
+      }
+      const page = Math.max(0, (parseInt(params.get("page"), 10) || 1) - 1);
+      (async () => {
+        const view = document.getElementById("view");
+        try {
+          const data = await api("/api/orders?size=10&page=" + page + "&userId=" + encodeURIComponent(auth.user.userId));
+          if (!data.content.length) {
+            view.innerHTML = '<div class="notice"><strong>아직 주문한 상품이 없습니다.</strong>필요한 물건을 찾아보세요.<br><a class="btn primary" href="/shop.html">상품 둘러보기</a></div>';
+            return;
+          }
+          view.innerHTML = data.content.map(o =>
+            '<article class="order">' +
+              '<header><strong>' + new Date(o.orderDate).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" }) + ' 주문</strong>' +
+              '<span>주문번호 ' + o.orderId + '</span></header>' +
+              '<ul>' + o.lines.map(l =>
+                '<li><a href="/product.html?id=' + encodeURIComponent(l.goodsId) + '">' + esc(l.goodsName) + '</a>' +
+                '<span>' + won(l.unitPrice) + '원 × ' + l.qty + '개 = <strong>' + won(l.amount) + '원</strong></span></li>').join("") + '</ul>' +
+              '<footer><span>배송지 ' + esc(o.address) + '</span><span>결제 금액 <strong>' + won(o.totalAmount) + '원</strong></span></footer>' +
+            '</article>').join("");
+          if (data.totalPages > 1) {
+            let html = "";
+            for (let i = 0; i < data.totalPages; i++) {
+              html += i === data.page ? '<span aria-current="page">' + (i + 1) + '</span>' : '<a href="/orders.html?page=' + (i + 1) + '">' + (i + 1) + '</a>';
+            }
+            document.getElementById("pager").innerHTML = html;
+          }
+        } catch (e) {
+          view.innerHTML = '<div class="notice"><strong>주문내역을 불러오지 못했습니다.</strong>' + esc(e.message) + '</div>';
+        }
+      })();
+    }
+  </script>
+</body>
+</html>
