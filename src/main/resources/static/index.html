@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>동네 진열대</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --steel: #D9DFE4;
+      --ink: #15263A;
+      --label: #FFD23F;
+      --paper: #FFFFFF;
+      --display: "Black Han Sans", "IBM Plex Sans KR", sans-serif;
+      --body: "IBM Plex Sans KR", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--steel); color: var(--ink); font: 400 17px/1.65 var(--body); display: flex; flex-direction: column; word-break: keep-all; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+    /* 선반 레일 */
+    .rail { height: 18px; background: var(--ink); margin-top: 12vh; }
+
+    /* 레일에 걸린 가격표 한 장이 첫 화면 전부 */
+    main { padding: 0 clamp(20px, 8vw, 120px); }
+    .tag { position: relative; margin-top: 40px; width: min(620px, 100%); background: var(--label); padding: clamp(28px, 5vw, 48px); transform-origin: 50% -40px; animation: swing 1.6s ease-out both; }
+    .tag::before, .tag::after { content: ""; position: absolute; top: -40px; width: 3px; height: 40px; background: var(--ink); }
+    .tag::before { left: 15%; }
+    .tag::after { right: 15%; }
+    @keyframes swing {
+      0% { transform: rotate(-4deg); }
+      40% { transform: rotate(2.2deg); }
+      70% { transform: rotate(-.8deg); }
+      100% { transform: rotate(0); }
+    }
+    @media (prefers-reduced-motion: reduce) { .tag { animation: none; } }
+
+    h1 { font-family: var(--display); font-weight: 400; font-size: clamp(3.2rem, 11vw, 6.5rem); line-height: 1; margin: 0 0 20px; letter-spacing: -.01em; }
+    p { margin: 0 0 32px; max-width: 30em; font-size: 1.125rem; }
+    .go { display: inline-block; background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 700; font-size: 1.125rem; padding: 14px 28px; border-radius: 4px; }
+    .go:hover { background: #24405F; }
+
+    footer { margin-top: auto; padding: 24px clamp(20px, 8vw, 120px); font-size: .875rem; opacity: .7; }
+  </style>
+</head>
+<body>
+  <div class="rail" aria-hidden="true"></div>
+  <main>
+    <div class="tag">
+      <h1>동네 진열대</h1>
+      <p>필요한 물건을 골라 담고 받을 주소만 적으면 주문이 끝납니다. 재고는 진열대에 바로 표시됩니다.</p>
+      <a class="go" href="/shop.html">진열대 보러 가기</a>
+    </div>
+  </main>
+  <footer>상품 주문 연습용 사이트</footer>
+</body>
+</html>
