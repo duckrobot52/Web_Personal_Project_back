@@ -6,7 +6,7 @@
   <title>상품 상세 | 동네 진열대</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
   <style>
     .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; margin-top: 16px; }
@@ -105,7 +105,7 @@
           cart.add(g.goodsId, qty);
           return true;
         };
-        document.getElementById("addCart").onclick = () => { if (addToCart()) toast("장바구니에 담았습니다.", { link: { href: "/cart.html", text: "장바구니 보기" } }); };
+        document.getElementById("addCart").onclick = () => { if (addToCart()) flyToCart(document.querySelector(".detail .thumb")), toast("장바구니에 담았습니다.", { link: { href: "/cart.html", text: "장바구니 보기" } }); };
         document.getElementById("buyNow").onclick = () => { if (addToCart()) location.href = "/cart.html"; };
       }
 

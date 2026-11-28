@@ -78,6 +78,37 @@ function renderCartCount() {
   if (el) el.textContent = cart.count;
 }
 
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 장바구니 담기: 상품 사진의 복사본이 포물선을 그리며 헤더의 장바구니로 날아가 들어간다
+function flyToCart(fromEl) {
+  const to = $("#cartCount");
+  if (calm || !fromEl || !to) return;
+  const a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const ghost = fromEl.cloneNode(true);
+  ghost.removeAttribute("id");
+  Object.assign(ghost.style, { position: "fixed", left: a.left + "px", top: a.top + "px", width: a.width + "px", height: a.height + "px", margin: 0, zIndex: 60, pointerEvents: "none", viewTransitionName: "none" });
+  document.body.append(ghost);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const s = 24 / a.width;
+  ghost.animate([
+    { transform: "translate(0,0) scale(1) rotate(0)", borderRadius: "16px", opacity: 1 },
+    { transform: `translate(${dx * .45}px, ${dy * .55 - 60}px) scale(.45) rotate(-14deg)`, borderRadius: "40%", opacity: 1, offset: .5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(10deg)`, borderRadius: "50%", opacity: .2 },
+  ], { duration: 820, easing: "cubic-bezier(.45,0,.25,1)" }).finished.then(() => {
+    ghost.remove();
+    to.classList.remove("bump"); void to.offsetWidth; to.classList.add("bump");
+  });
+}
+
+// 누른 카드의 사진에 이름을 붙여 두면 상세 페이지 사진으로 이어지며 커진다
+document.addEventListener("click", e => {
+  const a = e.target.closest?.(".card a");
+  if (!a) return;
+  document.querySelectorAll(".card .thumb").forEach(t => t.style.viewTransitionName = "");
+  a.querySelector(".thumb").style.viewTransitionName = "goods-photo";
+});
+
 async function renderChrome() {
   const user = auth.user;
   const here = location.pathname + location.search;
