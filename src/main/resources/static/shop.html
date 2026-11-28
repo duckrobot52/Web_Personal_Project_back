@@ -59,7 +59,7 @@
         if (!data.content.length) {
           list.outerHTML = '<div class="notice"><strong>' + (keyword ? "검색 결과가 없습니다." : "이 카테고리에 상품이 없습니다.") + '</strong>' +
             (keyword ? "검색어를 바꾸거나 띄어쓰기를 확인해 보세요." : "다른 카테고리를 둘러보세요.") +
-            '<br><a class="btn" href="/shop.html">전체 상품 보기</a></div>';
+            '<br><a class="btn" href="/shop.html?category=">전체 상품 보기</a></div>';
           return;
         }
         list.innerHTML = data.content.map(productCard).join("");

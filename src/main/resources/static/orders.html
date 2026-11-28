@@ -44,7 +44,7 @@
         try {
           const data = await api("/api/orders?size=10&page=" + page + "&userId=" + encodeURIComponent(auth.user.userId));
           if (!data.content.length) {
-            view.innerHTML = '<div class="notice"><strong>아직 주문한 상품이 없습니다.</strong>필요한 물건을 찾아보세요.<br><a class="btn primary" href="/shop.html">상품 둘러보기</a></div>';
+            view.innerHTML = '<div class="notice"><strong>아직 주문한 상품이 없습니다.</strong>필요한 물건을 찾아보세요.<br><a class="btn primary" href="/shop.html?category=">상품 둘러보기</a></div>';
             return;
           }
           view.innerHTML = data.content.map(o =>

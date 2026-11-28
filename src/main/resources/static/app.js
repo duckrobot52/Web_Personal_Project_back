@@ -100,7 +100,7 @@ async function renderChrome() {
       '</form>' +
       '<a class="cart-link" href="/cart.html">장바구니 <span class="cart-count" id="cartCount">0</span></a>' +
     '</div>' +
-    '<nav class="container cats" aria-label="카테고리" id="catNav"><a href="/shop.html">전체</a></nav>';
+    '<nav class="container cats" aria-label="카테고리" id="catNav"><a href="/shop.html?category=">전체</a></nav>';
   document.body.prepend(header);
 
   const footer = document.createElement("footer");
@@ -120,7 +120,7 @@ async function renderChrome() {
     const cats = await api("/api/goods/categories");
     const current = location.pathname === "/shop.html" ? (params.get("category") || "") : null;
     $("#catNav").innerHTML = ['', ...cats].map(c =>
-      '<a href="/shop.html' + (c ? "?category=" + encodeURIComponent(c) : "") + '"' +
+      '<a href="/shop.html?category=' + encodeURIComponent(c) + '"' +
       (current === c ? ' aria-current="page"' : "") + '>' + (c ? esc(c) : "전체") + '</a>').join("");
   } catch { /* 카테고리를 못 받아도 페이지는 계속 보여 준다 */ }
 }
