@@ -81,8 +81,8 @@
       handle($("#nameForm"),
         f => !f.userName.trim() ? "새 닉네임을 입력하세요." : f.userName.trim() === auth.user.userName ? "지금 쓰는 닉네임과 같습니다." : !f.userPwd ? "현재 비밀번호를 입력하세요." : "",
         async f => {
-          const u = await api("/api/auth/me/name", { method: "PATCH", body: JSON.stringify({ userId: user.userId, userPwd: f.userPwd, userName: f.userName.trim() }) });
-          auth.set(u); showProfile(u);
+          const u = await api("/api/auth/me/name", { method: "PATCH", body: JSON.stringify({ userPwd: f.userPwd, userName: f.userName.trim() }) });
+          auth.set({ ...auth.user, ...u }); showProfile(u);   // 토큰은 그대로 둔다
           document.querySelector(".util span").textContent = u.userName + "님";
           toast("닉네임을 " + u.userName + "(으)로 바꿨습니다.");
         });
@@ -91,7 +91,7 @@
         f => !f.currentPwd ? "현재 비밀번호를 입력하세요." : f.newPwd.length < 4 ? "새 비밀번호는 4자 이상이어야 합니다." :
              f.newPwd !== f.newPwd2 ? "새 비밀번호 확인이 일치하지 않습니다." : f.newPwd === f.currentPwd ? "새 비밀번호가 현재 비밀번호와 같습니다." : "",
         async f => {
-          await api("/api/auth/me/password", { method: "PATCH", body: JSON.stringify({ userId: user.userId, currentPwd: f.currentPwd, newPwd: f.newPwd }) });
+          await api("/api/auth/me/password", { method: "PATCH", body: JSON.stringify({ currentPwd: f.currentPwd, newPwd: f.newPwd }) });
           toast("비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 쓰세요.");
         });
     }

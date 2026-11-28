@@ -11,6 +11,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,16 +21,16 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    /** 주문하기 (보안 활성화 시 userId는 토큰에서 꺼내도록 변경) */
+    /** 주문하기: 주문자는 토큰의 회원 */
     @PostMapping
-    public ResponseEntity<OrderResponse> place(@Valid @RequestBody OrderRequest req) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.place(req));
+    public ResponseEntity<OrderResponse> place(@AuthenticationPrincipal String userId, @Valid @RequestBody OrderRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.place(userId, req));
     }
 
-    /** 회원별 주문내역 (최신순 페이징) */
+    /** 내 주문내역 (최신순 페이징). 다른 회원의 주문은 볼 수 없다 */
     @GetMapping
     public PageResponse<OrderResponse> list(
-            @RequestParam String userId,
+            @AuthenticationPrincipal String userId,
             @PageableDefault(size = 10, sort = "orderId", direction = Sort.Direction.DESC) Pageable pageable) {
         return orderService.findByUser(userId, pageable);
     }

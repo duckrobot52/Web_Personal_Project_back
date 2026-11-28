@@ -9,19 +9,27 @@ const params = new URLSearchParams(location.search);
 async function api(path, opts = {}) {
   let res;
   try {
-    res = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10000) });
+    const headers = { "Content-Type": "application/json" };
+    if (auth.user) headers.Authorization = "Bearer " + auth.user.token;
+    res = await fetch(API + path, { ...opts, headers, signal: AbortSignal.timeout(10000) });
   } catch {
     throw new Error("서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.");
   }
   if (res.status === 204) return null;
   const body = await res.json().catch(() => null);
+  // 내용 없는 401 = 토큰이 없거나 만료됨 → 다시 로그인 (비밀번호 틀림 같은 401 은 detail 이 있다)
+  if (res.status === 401 && !body?.detail) {
+    auth.logout();
+    location.href = "/login.html?next=" + encodeURIComponent(location.pathname + location.search);
+    throw new Error("로그인이 만료되었습니다. 다시 로그인하세요.");
+  }
   if (!res.ok) throw new Error(body?.detail || "요청을 처리하지 못했습니다. (" + res.status + ")");
   return body;
 }
 
-// 로그인 정보 (보안 기능이 켜지면 토큰으로 바꾼다)
+// 로그인 정보: 회원 정보 + JWT. 토큰이 없는 예전 로그인 정보는 로그아웃 상태로 본다
 const auth = {
-  get user() { return JSON.parse(localStorage.getItem("user") || "null"); },
+  get user() { const u = JSON.parse(localStorage.getItem("user") || "null"); return u?.token ? u : null; },
   set(user) { localStorage.setItem("user", JSON.stringify(user)); },
   logout() { localStorage.removeItem("user"); },
 };

@@ -41,7 +41,7 @@ public class GoodsController {
         return goodsService.get(goodsId);
     }
 
-    // 관리자 전용 예정 (보안 활성화 시 ROLE_ADMIN 제한)
+    // 관리자 전용 (SecurityConfig 에서 ROLE_ADMIN 으로 제한)
     @PostMapping
     public ResponseEntity<GoodsResponse> create(@Valid @RequestBody GoodsCreateRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(goodsService.create(req));

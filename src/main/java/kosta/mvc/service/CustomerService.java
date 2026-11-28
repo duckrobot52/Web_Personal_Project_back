@@ -31,22 +31,22 @@ public class CustomerService {
         return CustomerResponse.from(customer);
     }
 
-    /** step19 CustomerService.login. JWT 발급은 SecurityConfig와 함께 주석 처리 상태. */
+    /** step19 CustomerService.login. 토큰은 AuthController 가 발급한다. */
     @Transactional(readOnly = true)
     public CustomerResponse login(LoginRequest req) {
         return CustomerResponse.from(verify(req.userId(), req.userPwd(), "아이디 또는 비밀번호가 올바르지 않습니다."));
     }
 
     @Transactional
-    public CustomerResponse changeName(ChangeNameRequest req) {
-        Customer customer = verify(req.userId(), req.userPwd(), "현재 비밀번호가 올바르지 않습니다.");
+    public CustomerResponse changeName(String userId, ChangeNameRequest req) {
+        Customer customer = verify(userId, req.userPwd(), "현재 비밀번호가 올바르지 않습니다.");
         customer.changeName(req.userName().trim());
         return CustomerResponse.from(customer);
     }
 
     @Transactional
-    public void changePassword(ChangePasswordRequest req) {
-        Customer customer = verify(req.userId(), req.currentPwd(), "현재 비밀번호가 올바르지 않습니다.");
+    public void changePassword(String userId, ChangePasswordRequest req) {
+        Customer customer = verify(userId, req.currentPwd(), "현재 비밀번호가 올바르지 않습니다.");
         if (req.currentPwd().equals(req.newPwd())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "새 비밀번호가 현재 비밀번호와 같습니다.");
         }

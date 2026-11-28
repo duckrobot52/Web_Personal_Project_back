@@ -1,6 +1,3 @@
-/*
- * [보안 주석 처리] 활성화 시 이 블록 주석을 제거. SecurityConfig 에서 Bean으로 사용됨
- *
 package kosta.mvc.security;
 
 import jakarta.servlet.FilterChain;
@@ -40,4 +37,3 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 }
-*/

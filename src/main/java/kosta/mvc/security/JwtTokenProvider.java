@@ -1,6 +1,3 @@
-/*
- * [보안 주석 처리] pom.xml 의 jjwt 의존성 주석 해제 후 이 블록 주석을 제거하고 사용
- *
 package kosta.mvc.security;
 
 import io.jsonwebtoken.Jwts;
@@ -48,4 +45,3 @@ public class JwtTokenProvider {
                 .parseSignedClaims(token).getPayload().getSubject();
     }
 }
-*/

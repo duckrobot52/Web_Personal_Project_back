@@ -31,9 +31,9 @@ public class OrderService {
      * 한 트랜잭션이므로 중간에 실패하면 전부 롤백된다.
      */
     @Transactional
-    public OrderResponse place(OrderRequest req) {
-        Customer customer = customerRepository.findById(req.userId())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다: " + req.userId()));
+    public OrderResponse place(String userId, OrderRequest req) {
+        Customer customer = customerRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다: " + userId));
 
         Orders order = new Orders(customer, req.address());
         for (OrderRequest.ItemRequest item : req.items()) {
