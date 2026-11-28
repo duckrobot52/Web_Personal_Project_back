@@ -44,11 +44,30 @@ const CAT_STYLE = {
   "식품": ["#F3F1E2", "#6B6417"], "스포츠": ["#E5F3F6", "#1B6575"],
 };
 
+// 카테고리 그림(24x24 선 아이콘)
+const CAT_ICON = {
+  "가전": '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7.5h16M7 5h.01M10 5h.01"/><circle cx="12" cy="14.5" r="4.5"/><path d="M8.5 14.5q1.75-1.5 3.5 0t3.5 0"/>',
+  "디지털": '<rect x="4.5" y="4.5" width="15" height="11" rx="1.5"/><path d="M2 19h20M10 19v-.5h4v.5"/>',
+  "뷰티": '<path d="M7 21.5v-8h6v8zM8.5 13.5V9h3v4.5M8.5 9V4.5l3-2V9"/><path d="M16 21.5v-6a2 2 0 0 1 4 0v6zM17 13.5v-2h2v2"/>',
+  "생활": '<path d="M8 3h8l3 9H5zM12 12v7M8 21.5c0-1.5 1.8-2.5 4-2.5s4 1 4 2.5zM16 12v4"/>',
+  "스포츠": '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5v19M5.3 5.3c4 3.5 4 9.9 0 13.4M18.7 5.3c-4 3.5-4 9.9 0 13.4"/>',
+  "식품": '<path d="M12 7.5C10 5.5 4 6 4 12.5c0 4.5 3 9 5.5 9 1 0 1.5-.6 2.5-.6s1.5.6 2.5.6c2.5 0 5.5-4.5 5.5-9C20 6 14 5.5 12 7.5zM12 7.5c0-2.5 1-4 3-5"/>',
+  "주방": '<path d="M5 10.5h14V18a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2 12h3M19 12h3M4 10.5h16M5.5 10.5a6.5 3.5 0 0 1 13 0M12 7V5M10.5 5h3"/>',
+  "패션": '<path d="M8.5 3 3 6l2 5 2.5-1v11h9V10l2.5 1 2-5-5.5-3a3.5 3 0 0 1-7 0z"/>',
+};
+
+// 아이콘이 없는 카테고리는 첫 글자를 보여 준다
+function catMark(category, fallbackName) {
+  return CAT_ICON[category]
+    ? '<svg class="mark icon" viewBox="0 0 24 24" aria-hidden="true">' + CAT_ICON[category] + '</svg>'
+    : '<span class="mark" aria-hidden="true">' + esc((category || fallbackName || "").slice(0, 1)) + '</span>';
+}
+
 function thumb(g) {
   if (g.imageUrl) return '<div class="thumb"><img src="' + esc(g.imageUrl) + '" alt="" loading="lazy"></div>';
   const [tint, tone] = CAT_STYLE[g.category] || ["#EEF1F4", "#15263A"];
   return '<div class="thumb" style="--tint:' + tint + ';--tone:' + tone + '" aria-hidden="true">' +
-    '<span class="mark">' + esc((g.category || g.goodsName).slice(0, 1)) + '</span>' +
+    catMark(g.category, g.goodsName) +
     '<span class="cat-name">' + esc(g.category || "") + '</span></div>';
 }
 

@@ -20,7 +20,7 @@
       /* backwards: 끝난 뒤에도 값을 붙잡는 both 를 쓰면 아래 hover 의 transform 이 무시된다 */
       animation: drop .9s cubic-bezier(.3, 0, .2, 1) backwards; animation-delay: calc(var(--i) * 90ms + 200ms); transition: transform .35s var(--ease); }
     .hero-cats .box .mark { font-family: var(--display); font-weight: 700; font-size: 36px; line-height: 1; }
-    .hero-cats .box svg { width: 46px; height: 46px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .hero-cats .box .icon { margin-bottom: 4px; }
     .hero-cats a:hover .box, .hero-cats a:focus-visible .box { transform: translateY(-10px); }
     @keyframes drop {
       0% { transform: translateY(-260px) rotate(var(--r)); opacity: 0; }
@@ -82,25 +82,11 @@
     fill("newest", "size=12&sort=regDate,desc");
     fill("cheap", "size=12&sort=goodsPrice,asc");
 
-    // 카테고리 그림(24x24 선 아이콘). 여기에 없는 카테고리는 첫 글자를 보여 준다
-    const CAT_ICON = {
-      "가전": '<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M4 7.5h16M7 5h.01M10 5h.01"/><circle cx="12" cy="14.5" r="4.5"/><path d="M8.5 14.5q1.75-1.5 3.500 0t3.500 0"/>',
-      "디지털": '<rect x="4.500" y="4.500" width="15" height="11" rx="1.500"/><path d="M2 19h20M10 19v-.5h4v.5"/>',
-      "뷰티": '<path d="M7 21.500v-8h6v8zM8.500 13.500V9h3v4.500M8.500 9V4.500l3-2V9"/><path d="M16 21.500v-6a2 2 0 0 1 4 0v6zM17 13.500v-2h2v2"/>',
-      "생활": '<path d="M8 3h8l3 9H5zM12 12v7M8 21.500c0-1.500 1.800-2.500 4-2.500s4 1 4 2.500zM16 12v4"/>',
-      "스포츠": '<circle cx="12" cy="12" r="9.500"/><path d="M2.500 12h19M12 2.500v19M5.300 5.300c4 3.500 4 9.900 0 13.400M18.700 5.300c-4 3.500-4 9.900 0 13.400"/>',
-      "식품": '<path d="M12 7.500C10 5.500 4 6 4 12.500c0 4.500 3 9 5.500 9 1 0 1.500-.600 2.500-.600s1.500.600 2.500.600c2.500 0 5.500-4.500 5.500-9C20 6 14 5.500 12 7.500zM12 7.500c0-2.500 1-4 3-5"/>',
-      "주방": '<path d="M5 10.500h14V18a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2 12h3M19 12h3M4 10.500h16M5.500 10.500a6.500 3.500 0 0 1 13 0M12 7V5M10.500 5h3"/>',
-      "패션": '<path d="M8.500 3 3 6l2 5 2.500-1v11h9V10l2.500 1 2-5-5.500-3a3.500 3 0 0 1-7 0z"/>'
-    };
-
     api("/api/goods/categories").then(cats => {
       document.getElementById("heroCats").innerHTML = cats.slice(0, 8).map((c, i) => {
         const [tint, tone] = CAT_STYLE[c] || ["#EEF1F4", "#15263A"];
         return '<a href="/shop.html?category=' + encodeURIComponent(c) + '"><span class="box" style="--i:' + i + ';--r:' + ((i % 3 - 1) * 18) + 'deg;--tint:' + tint + ';--tone:' + tone + '">' +
-          (CAT_ICON[c]
-            ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + CAT_ICON[c] + '</svg>'
-            : '<span class="mark" aria-hidden="true">' + esc(c.slice(0, 1)) + '</span>') +
+          catMark(c) +
           esc(c) + '</span></a>';
       }).join("");
     }).catch(() => {});
