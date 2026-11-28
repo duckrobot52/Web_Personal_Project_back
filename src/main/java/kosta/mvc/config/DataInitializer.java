@@ -222,7 +222,8 @@ public class DataInitializer implements ApplicationRunner {
                     int stock = (i % 17 == 0) ? 0 : (i * 37) % 120 + 1;
                     return new Goods(s.id(), s.name(), s.price(), stock, s.category(),
                             DESCRIPTIONS.get(s.category()), null)
-                            .registeredAt(now.minusHours((long) i * 7));
+                            // 카테고리를 섞어서 등록일을 매긴다 (신상품 목록이 한 카테고리로 몰리지 않게)
+                            .registeredAt(now.minusHours((long) ((i % 20) * 8 + i / 20) * 7));
                 })
                 .toList();
         goodsRepository.saveAll(toSave);

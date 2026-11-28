@@ -66,8 +66,8 @@
         el.innerHTML = '<li class="notice"><strong>상품을 불러오지 못했습니다.</strong>' + esc(e.message) + '</li>';
       }
     }
-    fill("newest", "size=10&sort=regDate,desc");
-    fill("cheap", "size=10&sort=goodsPrice,asc");
+    fill("newest", "size=12&sort=regDate,desc");
+    fill("cheap", "size=12&sort=goodsPrice,asc");
 
     api("/api/goods/categories").then(cats => {
       document.getElementById("heroCats").innerHTML = cats.slice(0, 8).map(c => {
