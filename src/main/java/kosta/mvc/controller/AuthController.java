@@ -1,6 +1,8 @@
 package kosta.mvc.controller;
 
 import jakarta.validation.Valid;
+import kosta.mvc.dto.ChangeNameRequest;
+import kosta.mvc.dto.ChangePasswordRequest;
 import kosta.mvc.dto.CustomerResponse;
 import kosta.mvc.dto.LoginRequest;
 import kosta.mvc.dto.SignupRequest;
@@ -8,6 +10,7 @@ import kosta.mvc.service.CustomerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,5 +32,18 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<CustomerResponse> login(@Valid @RequestBody LoginRequest req) {
         return ResponseEntity.ok(customerService.login(req));
+    }
+
+    // 마이페이지: 닉네임 변경
+    @PatchMapping("/me/name")
+    public CustomerResponse changeName(@Valid @RequestBody ChangeNameRequest req) {
+        return customerService.changeName(req);
+    }
+
+    // 마이페이지: 비밀번호 변경
+    @PatchMapping("/me/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest req) {
+        customerService.changePassword(req);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -37,4 +37,12 @@ public class Customer {
         this.userName = userName;
         this.regDate = LocalDate.now();
     }
+
+    public void changeName(String userName) {
+        this.userName = userName;
+    }
+
+    public void changePassword(String encodedPwd) {
+        this.userPwd = encodedPwd;
+    }
 }

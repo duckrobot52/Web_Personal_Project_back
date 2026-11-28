@@ -137,7 +137,7 @@ async function renderChrome() {
     '<div class="container">' +
       '<div class="util">' +
         (user
-          ? '<span>' + esc(user.userName) + '님</span><a href="/orders.html">주문내역</a><button type="button" id="logoutBtn">로그아웃</button>'
+          ? '<span>' + esc(user.userName) + '님</span><a href="/mypage.html">마이페이지</a><a href="/orders.html">주문내역</a><button type="button" id="logoutBtn">로그아웃</button>'
           : '<a href="/login.html?next=' + encodeURIComponent(here) + '">로그인</a><a href="/login.html?mode=signup&next=' + encodeURIComponent(here) + '">회원가입</a>') +
       '</div>' +
     '</div>' +

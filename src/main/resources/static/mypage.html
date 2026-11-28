@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>마이페이지 | 동네 진열대</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .mypage { max-width: 560px; }
+    .profile { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; margin: 0 0 8px; padding: 20px 24px; background: var(--bg); border-radius: 16px; font-size: 14px; }
+    .profile dt { color: var(--muted); }
+    .profile dd { margin: 0; font-weight: 500; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-top: 24px; background: var(--card); }
+    .panel h2 { font-family: var(--display); font-size: 21px; margin: 0 0 18px; }
+    .error { color: var(--sale); font-size: 14px; margin: 0 0 14px; }
+    .links { margin-top: 24px; font-size: 14px; }
+    .links a { color: var(--accent); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <main class="container mypage">
+    <h1 class="page-title">마이페이지</h1>
+    <dl class="profile">
+      <dt>아이디</dt><dd id="pId"></dd>
+      <dt>닉네임</dt><dd id="pName"></dd>
+      <dt>가입일</dt><dd id="pReg"></dd>
+    </dl>
+    <p class="links"><a href="/orders.html">주문내역 보기</a></p>
+
+    <section class="panel" aria-labelledby="nameTitle">
+      <h2 id="nameTitle">닉네임 변경</h2>
+      <form id="nameForm" novalidate>
+        <div class="field"><label for="newName">새 닉네임</label><input id="newName" name="userName" required maxlength="30" autocomplete="nickname"></div>
+        <div class="field"><label for="namePwd">현재 비밀번호</label><input id="namePwd" name="userPwd" type="password" required autocomplete="current-password"><span class="help">본인 확인을 위해 입력하세요.</span></div>
+        <p class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">닉네임 변경</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="pwdTitle">
+      <h2 id="pwdTitle">비밀번호 변경</h2>
+      <form id="pwdForm" novalidate>
+        <div class="field"><label for="curPwd">현재 비밀번호</label><input id="curPwd" name="currentPwd" type="password" required autocomplete="current-password"></div>
+        <div class="field"><label for="newPwd">새 비밀번호</label><input id="newPwd" name="newPwd" type="password" required minlength="4" maxlength="30" autocomplete="new-password"><span class="help">4자 이상 30자 이하</span></div>
+        <div class="field"><label for="newPwd2">새 비밀번호 확인</label><input id="newPwd2" name="newPwd2" type="password" required autocomplete="new-password"></div>
+        <p class="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">비밀번호 변경</button>
+      </form>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    if (requireLogin()) {
+      const user = auth.user;
+      const showProfile = u => {
+        $("#pId").textContent = u.userId;
+        $("#pName").textContent = u.userName;
+        $("#pReg").textContent = u.regDate || "-";
+      };
+      showProfile(user);
+      $("#newName").value = user.userName;
+
+      // 두 폼이 같이 쓰는 제출 처리: 빈칸 검사 → 요청 → 오류 표시
+      function handle(form, check, send) {
+        const err = form.querySelector(".error"), btn = form.querySelector("button");
+        form.addEventListener("submit", async e => {
+          e.preventDefault();
+          const f = Object.fromEntries(new FormData(form));
+          const msg = check(f);
+          if (msg) { err.textContent = msg; err.hidden = false; return; }
+          err.hidden = true; btn.disabled = true;
+          try { await send(f); form.querySelectorAll("input[type=password]").forEach(i => i.value = ""); }
+          catch (ex) { err.textContent = ex.message; err.hidden = false; }
+          finally { btn.disabled = false; }
+        });
+      }
+
+      handle($("#nameForm"),
+        f => !f.userName.trim() ? "새 닉네임을 입력하세요." : f.userName.trim() === auth.user.userName ? "지금 쓰는 닉네임과 같습니다." : !f.userPwd ? "현재 비밀번호를 입력하세요." : "",
+        async f => {
+          const u = await api("/api/auth/me/name", { method: "PATCH", body: JSON.stringify({ userId: user.userId, userPwd: f.userPwd, userName: f.userName.trim() }) });
+          auth.set(u); showProfile(u);
+          document.querySelector(".util span").textContent = u.userName + "님";
+          toast("닉네임을 " + u.userName + "(으)로 바꿨습니다.");
+        });
+
+      handle($("#pwdForm"),
+        f => !f.currentPwd ? "현재 비밀번호를 입력하세요." : f.newPwd.length < 4 ? "새 비밀번호는 4자 이상이어야 합니다." :
+             f.newPwd !== f.newPwd2 ? "새 비밀번호 확인이 일치하지 않습니다." : f.newPwd === f.currentPwd ? "새 비밀번호가 현재 비밀번호와 같습니다." : "",
+        async f => {
+          await api("/api/auth/me/password", { method: "PATCH", body: JSON.stringify({ userId: user.userId, currentPwd: f.currentPwd, newPwd: f.newPwd }) });
+          toast("비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 쓰세요.");
+        });
+    }
+  </script>
+</body>
+</html>
